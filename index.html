@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>DXF 轮廓圆弧化 · 碎线自动串成闭合轮廓</title>
+    <meta
+      name="description"
+      content="纯本地运行的 DXF 轮廓整理工具：把零散的直线、圆弧、多段线自动串成闭合轮廓，圆角拟合成真圆弧，结果写回 OUTLINE 图层。文件不上传，可离线使用。"
+    />
+    <meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script type="module" crossorigin src="./assets/index-Dp-xaRWo.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DluLga-U.css">
+  </head>
+  <body class="gate-locked">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+            <rect x="1" y="1" width="42" height="42" rx="11" class="bm-bg" />
+            <path
+              d="M13 29V17a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4Z"
+              class="bm-line"
+            />
+            <circle cx="13" cy="21" r="1.8" class="bm-dot" />
+            <circle cx="31" cy="23" r="1.8" class="bm-dot" />
+            <path d="M20 13h8M27 31h-8" class="bm-dash" />
+          </svg>
+          <div class="brand-text">
+            <h1>DXF 轮廓圆弧化</h1>
+            <p>碎线 → 闭合轮廓 → 真圆弧</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="pill" title="所有计算都在你的浏览器里完成">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 1.5 2.5 3.8v3.9c0 3.2 2.3 5.9 5.5 6.8 3.2-.9 5.5-3.6 5.5-6.8V3.8L8 1.5Z" />
+            </svg>
+            本地处理 · 文件不上传
+          </span>
+          <a id="link-github" class="gh" href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="side">
+          <!-- 1 文件 -->
+          <section class="card">
+            <h2><span class="step">1</span>选择 DXF 文件</h2>
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="选择或拖入 DXF 文件">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v1.7A1.8 1.8 0 0 0 5.8 20h12.4a1.8 1.8 0 0 0 1.8-1.8v-1.7" />
+              </svg>
+              <strong>点击选择，或把 DXF 拖到这里</strong>
+              <span>ASCII DXF · 支持直线 / 圆弧 / 圆 / 多段线</span>
+              <input id="file-input" type="file" accept=".dxf,text/plain" hidden />
+            </div>
+            <div id="file-info" class="file-info" hidden></div>
+            <button id="btn-clear" class="clear-btn" type="button" hidden>移除当前文件</button>
+            <p class="tiny">
+              没有文件？
+              <button id="btn-sample" class="link-btn" type="button">载入一份示例图纸</button>
+            </p>
+          </section>
+
+          <!-- 2 参数 -->
+          <section class="card">
+            <h2><span class="step">2</span>输出与精度</h2>
+            <div class="field">
+              <label for="in-resid">贴合容差 <span class="unit">mm</span></label>
+              <div class="input-row">
+                <input id="in-resid" type="number" inputmode="decimal" step="0.01" min="0.001" max="5" value="0.05" />
+                <div class="presets" role="group" aria-label="容差快捷值">
+                  <button type="button" data-val="0.02">0.02</button>
+                  <button type="button" data-val="0.05">0.05</button>
+                  <button type="button" data-val="0.1">0.1</button>
+                  <button type="button" data-val="0.2">0.2</button>
+                </div>
+              </div>
+              <p class="hint">轮廓与原始线条允许的最大偏差。越小越贴合，顶点略多。</p>
+            </div>
+            <div class="field two">
+              <div>
+                <label for="in-layer">输出图层</label>
+                <input id="in-layer" type="text" value="OUTLINE" maxlength="60" spellcheck="false" />
+              </div>
+              <div>
+                <label for="in-color">颜色</label>
+                <select id="in-color">
+                  <option value="1" selected>1 · 红</option>
+                  <option value="2">2 · 黄</option>
+                  <option value="3">3 · 绿</option>
+                  <option value="4">4 · 青</option>
+                  <option value="5">5 · 蓝</option>
+                  <option value="6">6 · 品红</option>
+                  <option value="7">7 · 白 / 黑</option>
+                  <option value="8">8 · 灰</option>
+                  <option value="9">9 · 浅灰</option>
+                </select>
+              </div>
+            </div>
+            <details class="adv">
+              <summary>高级参数</summary>
+              <div class="adv-grid">
+                <div>
+                  <label for="in-nodetol">端点合并 <span class="unit">mm</span></label>
+                  <input id="in-nodetol" type="number" step="0.1" min="0.001" max="50" value="2" />
+                </div>
+                <div>
+                  <label for="in-minarea">最小面积 <span class="unit">mm²</span></label>
+                  <input id="in-minarea" type="number" step="10" min="0" value="100" />
+                </div>
+                <div>
+                  <label for="in-arcstep">圆弧采样步长 <span class="unit">mm</span></label>
+                  <input id="in-arcstep" type="number" step="0.1" min="0.1" max="20" value="1.5" />
+                </div>
+                <div>
+                  <label for="in-maxsweep">单段最大扫角 <span class="unit">°</span></label>
+                  <input id="in-maxsweep" type="number" step="5" min="5" max="360" value="140" />
+                </div>
+                <div>
+                  <label for="in-gapext">单侧最大延长 <span class="unit">mm</span></label>
+                  <input id="in-gapext" type="number" step="10" min="0" value="400" />
+                </div>
+                <div>
+                  <label for="in-gaptotal">缺口总长上限 <span class="unit">mm</span></label>
+                  <input id="in-gaptotal" type="number" step="10" min="0" value="400" />
+                </div>
+              </div>
+              <p class="hint">补缺口 = 悬空端点沿各自切线延长，交得上就补成尖角，交不上就直连。图纸单位按 mm 处理。</p>
+            </details>
+          </section>
+
+          <!-- 3 操作 -->
+          <section class="card actions">
+            <button id="btn-run" class="btn primary" type="button" disabled>
+              <span class="btn-label">开始分析</span>
+            </button>
+            <button id="btn-download" class="btn" type="button" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 1.5v8m0 0L5 6.5m3 3 3-3M2.5 11v1.7c0 .9.7 1.6 1.6 1.6h7.8c.9 0 1.6-.7 1.6-1.6V11" />
+              </svg>
+              下载结果 DXF
+            </button>
+          </section>
+        </aside>
+
+        <section class="stage">
+          <div class="stage-head">
+            <div class="toggles">
+              <label class="chk"><input id="chk-orig" type="checkbox" checked /><span>原始碎线</span></label>
+              <label class="chk"><input id="chk-fit" type="checkbox" checked /><span>拟合轮廓</span></label>
+            </div>
+            <div class="view-tools">
+              <button id="btn-fit" class="tool-btn" type="button" title="缩放到全图">适应窗口</button>
+              <span class="zoom-tip">滚轮缩放 · 拖动平移 · 双击复位</span>
+            </div>
+          </div>
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="canvas"></canvas>
+            <div id="placeholder" class="placeholder">
+              <svg viewBox="0 0 120 90" aria-hidden="true">
+                <path d="M14 22h34M60 22h12M82 22h24M14 22v20M14 54v20h20M106 22v16M106 52v22H76M44 84h12" />
+                <path class="pl-red" d="M14 22h92v62H14Z" />
+                <path class="pl-arc" d="M106 38a16 16 0 0 0-16-16H84" />
+              </svg>
+              <p><strong>预览区</strong></p>
+              <p>选择 DXF 后，这里会先画出原始碎线（灰）；<br />点击「开始分析」，红色的是串好并圆弧化的轮廓。</p>
+            </div>
+            <div id="busy" class="busy" hidden><span class="spinner"></span><span id="busy-text">分析中…</span></div>
+          </div>
+
+          <div id="stats" class="stats" hidden></div>
+
+          <details class="logbox" id="logbox" open>
+            <summary>运行日志</summary>
+            <pre id="log"></pre>
+          </details>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span>全部在浏览器本地计算，文件不会离开你的电脑。可安装到桌面，离线可用。</span>
+        <span class="sep">·</span>
+        <span>作者：东哥</span>
+        <span class="sep">·</span>
+        <span>电话：<a href="tel:18640365119">18640365119</a></span>
+        <span class="sep">·</span>
+        <span>版本 v2.6（2026-12-25）</span>
+        <span class="sep">·</span>
+        <span>MIT License</span>
+      </footer>
+    </div>
+    <div id="drop-overlay" class="drop-overlay" hidden>
+      <div class="drop-overlay-inner">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v1.7A1.8 1.8 0 0 0 5.8 20h12.4a1.8 1.8 0 0 0 1.8-1.8v-1.7" />
+        </svg>
+        <strong>松开鼠标，载入 DXF 文件</strong>
+        <span>可以直接拖到页面任意位置</span>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <div class="gate-card">
+        <div class="gate-mark">DXF 轮廓圆弧化</div>
+        <h2 id="gate-title">请输入打开口令</h2>
+        <p class="gate-tip">输入「东哥最帅」即可打开，全部功能免费使用</p>
+        <form id="gate-form" autocomplete="off">
+          <input id="gate-input" type="text" placeholder="请输入口令" autocomplete="off" spellcheck="false" />
+          <div id="gate-err" class="gate-err" role="alert" hidden></div>
+          <button id="gate-btn" class="btn primary" type="submit">打开工具</button>
+        </form>
+        <div class="gate-foot">作者：东哥 · 电话：<a href="tel:18640365119">18640365119</a></div>
+      </div>
+    </div>
+  </body>
+</html>
