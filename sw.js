@@ -2,7 +2,7 @@
  * - 页面导航：网络优先，断网回退到缓存的 index.html
  * - 同源静态资源（带 hash 的 JS/CSS/图标）：缓存优先，后台更新
  * 发新版时把 VERSION 加一即可让旧缓存失效。 */
-const VERSION = "v8";
+const VERSION = "v9";
 const PREFIX = "dxf-outline-";
 const CACHE = PREFIX + VERSION;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest"];
