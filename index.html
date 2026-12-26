@@ -13,7 +13,7 @@
     <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-DrDLSFAe.js"></script>
+    <script type="module" crossorigin src="./assets/index-ZUB-80Om.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-DluLga-U.css">
   </head>
   <body class="gate-locked">
@@ -131,7 +131,8 @@
                   <input id="in-gaptotal" type="number" step="10" min="0" value="400" />
                 </div>
               </div>
-              <p class="hint">补缺口 = 悬空端点沿各自切线延长，交得上就补成尖角，交不上就直连。图纸单位按 mm 处理。</p>
+              <label class="chk"><input id="chk-split" type="checkbox" checked /><span>自动切分 X/T 交叉与搭接线头</span></label>
+              <p class="hint">先切分画过头 / 没画到头的交叉，再按切线补齐断口并剪除越界尾段；多轮补缺 + 分叉回溯选最顺滑的闭合环。若交叉线属于不同轮廓，可取消上面勾选。图纸单位按 mm 处理。</p>
             </details>
           </section>
 
@@ -190,7 +191,7 @@
         <span class="sep">·</span>
         <span>电话：<a href="tel:18640365119">18640365119</a></span>
         <span class="sep">·</span>
-        <span>版本 v2.7（2026-12-26）</span>
+        <span>版本 v2.8（2026-12-26）</span>
         <span class="sep">·</span>
         <span>MIT License</span>
       </footer>
